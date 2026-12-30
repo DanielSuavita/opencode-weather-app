@@ -1,6 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
-import { getCurrentTemperature, searchCities } from "./src/api.ts";
+import {
+  getCurrentTemperature,
+  getForecast,
+  searchCities,
+} from "./src/api.ts";
 import type { GeocodingCandidate } from "./src/api.ts";
 import { green, red, yellow } from "./src/colors.ts";
 import {
@@ -19,6 +23,7 @@ import {
   formatTemperature,
   renderCandidateList,
   renderCityList,
+  renderForecast,
   renderMenu,
   unitSymbol,
 } from "./src/ui.ts";
@@ -168,6 +173,37 @@ async function showDefaultWeather(config: AppConfig): Promise<void> {
   } catch (error) {
     console.log(
       red(`  No se pudo obtener el clima de ${label}: ${describeError(error)}.`),
+    );
+  }
+}
+
+async function showDefaultForecast(config: AppConfig): Promise<void> {
+  if (config.cities.length === 0) {
+    console.log(
+      red("  No hay ciudades guardadas. Usa la opción 3 para agregar una."),
+    );
+    return;
+  }
+
+  const city =
+    config.cities.find((candidate) => candidate.id === config.defaultCityId) ??
+    config.cities[0];
+
+  if (!city) {
+    return;
+  }
+
+  const label = formatCityLabel(city);
+  console.log(`  Consultando el pronóstico de ${label}...`);
+
+  try {
+    const days = await getForecast(city);
+    console.log(renderForecast(days, config.unit));
+  } catch (error) {
+    console.log(
+      red(
+        `  No se pudo obtener el pronóstico de ${label}: ${describeError(error)}.`,
+      ),
     );
   }
 }
@@ -532,6 +568,9 @@ async function main(): Promise<void> {
           break;
         case "5":
           config = await setDefaultCityFlow(config, prompt);
+          break;
+        case "6":
+          await showDefaultForecast(config);
           break;
         case "8":
           config = await toggleUnitFlow(config);
