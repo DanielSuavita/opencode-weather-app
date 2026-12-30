@@ -1,0 +1,62 @@
+name: Crear Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout del repositorio
+        uses: actions/checkout@v4
+
+      - name: Instalar Bun
+        uses: oven-sh/setup-bun@v2
+
+      - name: Leer versión de package.json
+        id: version
+        run: |
+          $package = Get-Content package.json | ConvertFrom-Json
+          $version = $package.version
+          $tag = "v$version"
+          echo "version=$version" >> $env:GITHUB_OUTPUT
+          echo "tag=$tag" >> $env:GITHUB_OUTPUT
+
+      - name: Crear y enviar tag
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git tag ${{ steps.version.outputs.tag }}
+          git push origin ${{ steps.version.outputs.tag }}
+
+      - name: Instalar dependencias
+        run: bun install
+
+      - name: Construir binario (bun run build)
+        run: bun run build
+
+      - name: Detectar ruta del binario compilado
+        id: binary
+        run: |
+          if (Test-Path "dist/weather.exe") {
+            echo "file=dist/weather.exe" >> $env:GITHUB_OUTPUT
+          } elseif (Test-Path "dist/weather") {
+            echo "file=dist/weather" >> $env:GITHUB_OUTPUT
+          } else {
+            throw "No se encontró el binario compilado en dist/"
+          }
+
+      - name: Crear release y adjuntar binario
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: Release ${{ steps.version.outputs.tag }}
+          body: |
+            Release automática generada desde la versión ${{ steps.version.outputs.version }} de package.json.
+            Binario compilado con `bun run build`.
+          files: ${{ steps.binary.outputs.file }}
