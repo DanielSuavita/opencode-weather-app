@@ -2,55 +2,19 @@ import { randomUUID } from "node:crypto";
 import { copyFile, mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
-
-export type TemperatureUnit = "celsius" | "fahrenheit";
-
-export interface City {
-  id: string;
-  name: string;
-  admin1?: string;
-  country?: string;
-  latitude: number;
-  longitude: number;
-}
-
-export interface AppConfig {
-  version: 1;
-  unit: TemperatureUnit;
-  defaultCityId: string | null;
-  cities: City[];
-}
-
-export interface LoadedConfig {
-  config: AppConfig;
-  warning?: string;
-}
+import type { City } from "../types/City.ts";
+import type {
+  AppConfig,
+  LoadedConfig,
+  TemperatureUnit,
+} from "../types/Config.ts";
+import { parseCity } from "./citiesStorage.ts";
 
 export class ConfigError extends Error {
   constructor(message: string, options?: ErrorOptions) {
     super(message, options);
     this.name = "ConfigError";
   }
-}
-
-const COORDINATE_EPSILON = 1e-6;
-
-export function getConfigPath(): string {
-  const override = process.env.WEATHER_CLI_CONFIG_FILE?.trim();
-  if (override) {
-    return resolve(override);
-  }
-
-  return join(homedir(), ".weather-cli", "config.json");
-}
-
-export function createEmptyConfig(): AppConfig {
-  return {
-    version: 1,
-    unit: "celsius",
-    defaultCityId: null,
-    cities: [],
-  };
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -73,58 +37,22 @@ function describeSystemError(error: unknown): string {
   return "error desconocido";
 }
 
-function parseCity(value: unknown): City | null {
-  if (!isRecord(value)) {
-    return null;
+export function getConfigPath(): string {
+  const override = process.env.WEATHER_CLI_CONFIG_FILE?.trim();
+  if (override) {
+    return resolve(override);
   }
 
-  const { id, name, admin1, country, latitude, longitude } = value;
+  return join(homedir(), ".weather-cli", "config.json");
+}
 
-  if (typeof id !== "string" || id.trim().length === 0) {
-    return null;
-  }
-
-  if (typeof name !== "string" || name.trim().length === 0) {
-    return null;
-  }
-
-  if (
-    typeof latitude !== "number" ||
-    !Number.isFinite(latitude) ||
-    latitude < -90 ||
-    latitude > 90
-  ) {
-    return null;
-  }
-
-  if (
-    typeof longitude !== "number" ||
-    !Number.isFinite(longitude) ||
-    longitude < -180 ||
-    longitude > 180
-  ) {
-    return null;
-  }
-
-  if (admin1 !== undefined && typeof admin1 !== "string") {
-    return null;
-  }
-
-  if (country !== undefined && typeof country !== "string") {
-    return null;
-  }
-
-  const city: City = { id, name, latitude, longitude };
-
-  if (typeof admin1 === "string" && admin1.trim().length > 0) {
-    city.admin1 = admin1;
-  }
-
-  if (typeof country === "string" && country.trim().length > 0) {
-    city.country = country;
-  }
-
-  return city;
+export function createEmptyConfig(): AppConfig {
+  return {
+    version: 1,
+    unit: "celsius",
+    defaultCityId: null,
+    cities: [],
+  };
 }
 
 function parseConfig(value: unknown): AppConfig | null {
@@ -266,39 +194,6 @@ export async function saveConfig(
   }
 }
 
-export function addCity(config: AppConfig, city: City): AppConfig {
-  return {
-    ...config,
-    cities: [...config.cities, city],
-    defaultCityId: config.defaultCityId ?? city.id,
-  };
-}
-
-export function removeCity(config: AppConfig, cityId: string): AppConfig {
-  const cities = config.cities.filter((city) => city.id !== cityId);
-  const defaultCityId =
-    config.defaultCityId === cityId
-      ? (cities[0]?.id ?? null)
-      : config.defaultCityId;
-
-  return {
-    ...config,
-    cities,
-    defaultCityId,
-  };
-}
-
-export function setDefaultCity(config: AppConfig, cityId: string): AppConfig {
-  if (!config.cities.some((city) => city.id === cityId)) {
-    return config;
-  }
-
-  return {
-    ...config,
-    defaultCityId: cityId,
-  };
-}
-
 export function setTemperatureUnit(
   config: AppConfig,
   unit: TemperatureUnit,
@@ -307,15 +202,4 @@ export function setTemperatureUnit(
     ...config,
     unit,
   };
-}
-
-export function findDuplicateCity(
-  config: AppConfig,
-  coordinates: Pick<City, "latitude" | "longitude">,
-): City | undefined {
-  return config.cities.find(
-    (city) =>
-      Math.abs(city.latitude - coordinates.latitude) < COORDINATE_EPSILON &&
-      Math.abs(city.longitude - coordinates.longitude) < COORDINATE_EPSILON,
-  );
 }
