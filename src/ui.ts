@@ -1,3 +1,4 @@
+import { cyan, yellow } from "./colors.ts";
 import type { City, TemperatureUnit } from "./config.ts";
 
 const MENU_WIDTH = 40;
@@ -21,7 +22,7 @@ export function formatTemperature(
     unit === "fahrenheit" ? (celsius * 9) / 5 + 32 : celsius;
   const value = Object.is(converted, -0) ? 0 : converted;
 
-  return `${value.toFixed(1)} ${unitSymbol(unit)}`;
+  return yellow(`${value.toFixed(1)} ${unitSymbol(unit)}`);
 }
 
 export function formatCityLabel(place: PlaceLabel): string {
@@ -42,19 +43,21 @@ export function renderMenu(
   cityCount: number,
   unit: TemperatureUnit,
 ): string {
-  return [
-    MENU_LINE,
-    "         WEATHER CLI",
-    MENU_LINE,
-    "  1. Clima de ciudad default",
-    `  2. Clima de todas las ciudades (${cityCount})`,
-    "  3. Buscar y agregar ciudad",
-    "  4. Eliminar ciudad",
-    "  5. Establecer ciudad default",
-    `  8. Ajustes (${unitSymbol(unit)})`,
-    "  9. Salir",
-    MENU_LINE,
-  ].join("\n");
+  return cyan(
+    [
+      MENU_LINE,
+      "         WEATHER CLI",
+      MENU_LINE,
+      "  1. Clima de ciudad default",
+      `  2. Clima de todas las ciudades (${cityCount})`,
+      "  3. Buscar y agregar ciudad",
+      "  4. Eliminar ciudad",
+      "  5. Establecer ciudad default",
+      `  8. Ajustes (${unitSymbol(unit)})`,
+      "  9. Salir",
+      MENU_LINE,
+    ].join("\n"),
+  );
 }
 
 export function renderCityList(

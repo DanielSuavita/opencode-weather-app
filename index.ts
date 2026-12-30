@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { getCurrentTemperature, searchCities } from "./src/api.ts";
 import type { GeocodingCandidate } from "./src/api.ts";
+import { green, red, yellow } from "./src/colors.ts";
 import {
   addCity,
   findDuplicateCity,
@@ -128,7 +129,7 @@ async function chooseFromList(
 
     if (choice === null) {
       console.log(
-        `  Opción no válida. Elige un número entre 0 y ${count}.`,
+        red(`  Opción no válida. Elige un número entre 0 y ${count}.`),
       );
       continue;
     }
@@ -145,7 +146,7 @@ async function chooseFromList(
 async function showDefaultWeather(config: AppConfig): Promise<void> {
   if (config.cities.length === 0) {
     console.log(
-      "  No hay ciudades guardadas. Usa la opción 3 para agregar una.",
+      red("  No hay ciudades guardadas. Usa la opción 3 para agregar una."),
     );
     return;
   }
@@ -166,7 +167,7 @@ async function showDefaultWeather(config: AppConfig): Promise<void> {
     console.log(`  ${label}: ${formatTemperature(temperature, config.unit)}`);
   } catch (error) {
     console.log(
-      `  No se pudo obtener el clima de ${label}: ${describeError(error)}.`,
+      red(`  No se pudo obtener el clima de ${label}: ${describeError(error)}.`),
     );
   }
 }
@@ -174,7 +175,7 @@ async function showDefaultWeather(config: AppConfig): Promise<void> {
 async function showAllWeather(config: AppConfig): Promise<void> {
   if (config.cities.length === 0) {
     console.log(
-      "  No hay ciudades guardadas. Usa la opción 3 para agregar una.",
+      red("  No hay ciudades guardadas. Usa la opción 3 para agregar una."),
     );
     return;
   }
@@ -208,7 +209,9 @@ async function showAllWeather(config: AppConfig): Promise<void> {
       );
     } else {
       console.log(
-        `  ${label}: no se pudo obtener el clima (${result.error ?? "error desconocido"}).`,
+        red(
+          `  ${label}: no se pudo obtener el clima (${result.error ?? "error desconocido"}).`,
+        ),
       );
     }
   }
@@ -260,14 +263,14 @@ async function addCityFlow(
     candidates = await searchCities(query);
   } catch (error) {
     console.log(
-      `  No se pudo buscar la ciudad: ${describeError(error)}.`,
+      red(`  No se pudo buscar la ciudad: ${describeError(error)}.`),
     );
     return config;
   }
 
   if (candidates.length === 0) {
     console.log(
-      `  No se encontró ninguna ciudad con el nombre «${query}».`,
+      red(`  No se encontró ninguna ciudad con el nombre «${query}».`),
     );
     return config;
   }
@@ -305,7 +308,7 @@ async function addCityFlow(
   const duplicate = findDuplicateCity(config, chosen);
 
   if (duplicate) {
-    console.log(`  ${formatCityLabel(duplicate)} ya está registrada.`);
+    console.log(yellow(`  ${formatCityLabel(duplicate)} ya está registrada.`));
     return config;
   }
 
@@ -317,15 +320,15 @@ async function addCityFlow(
     await saveConfig(nextConfig);
   } catch (error) {
     console.log(
-      `  No se pudo guardar la ciudad: ${describeError(error)}.`,
+      red(`  No se pudo guardar la ciudad: ${describeError(error)}.`),
     );
     return config;
   }
 
-  console.log(`  Ciudad agregada: ${formatCityLabel(city)}.`);
+  console.log(green(`  Ciudad agregada: ${formatCityLabel(city)}.`));
 
   if (isFirstCity) {
-    console.log("  Se estableció como ciudad default.");
+    console.log(green("  Se estableció como ciudad default."));
   }
 
   return nextConfig;
@@ -337,7 +340,7 @@ async function removeCityFlow(
 ): Promise<AppConfig> {
   if (config.cities.length === 0) {
     console.log(
-      "  No hay ciudades guardadas. Usa la opción 3 para agregar una.",
+      red("  No hay ciudades guardadas. Usa la opción 3 para agregar una."),
     );
     return config;
   }
@@ -370,12 +373,12 @@ async function removeCityFlow(
     await saveConfig(nextConfig);
   } catch (error) {
     console.log(
-      `  No se pudo eliminar la ciudad: ${describeError(error)}.`,
+      red(`  No se pudo eliminar la ciudad: ${describeError(error)}.`),
     );
     return config;
   }
 
-  console.log(`  Ciudad eliminada: ${formatCityLabel(city)}.`);
+  console.log(green(`  Ciudad eliminada: ${formatCityLabel(city)}.`));
 
   if (wasDefault) {
     const replacement = nextConfig.cities.find(
@@ -384,7 +387,7 @@ async function removeCityFlow(
 
     if (replacement) {
       console.log(
-        `  Nueva ciudad default: ${formatCityLabel(replacement)}.`,
+        green(`  Nueva ciudad default: ${formatCityLabel(replacement)}.`),
       );
     } else {
       console.log("  No quedan ciudades guardadas.");
@@ -400,7 +403,7 @@ async function setDefaultCityFlow(
 ): Promise<AppConfig> {
   if (config.cities.length === 0) {
     console.log(
-      "  No hay ciudades guardadas. Usa la opción 3 para agregar una.",
+      red("  No hay ciudades guardadas. Usa la opción 3 para agregar una."),
     );
     return config;
   }
@@ -429,7 +432,7 @@ async function setDefaultCityFlow(
   const label = formatCityLabel(city);
 
   if (config.defaultCityId === city.id) {
-    console.log(`  ${label} ya es la ciudad default.`);
+    console.log(yellow(`  ${label} ya es la ciudad default.`));
     return config;
   }
 
@@ -439,12 +442,12 @@ async function setDefaultCityFlow(
     await saveConfig(nextConfig);
   } catch (error) {
     console.log(
-      `  No se pudo establecer la ciudad default: ${describeError(error)}.`,
+      red(`  No se pudo establecer la ciudad default: ${describeError(error)}.`),
     );
     return config;
   }
 
-  console.log(`  Ciudad default establecida: ${label}.`);
+  console.log(green(`  Ciudad default establecida: ${label}.`));
   return nextConfig;
 }
 
@@ -457,13 +460,13 @@ async function toggleUnitFlow(config: AppConfig): Promise<AppConfig> {
     await saveConfig(nextConfig);
   } catch (error) {
     console.log(
-      `  No se pudo cambiar la unidad: ${describeError(error)}.`,
+      red(`  No se pudo cambiar la unidad: ${describeError(error)}.`),
     );
     return config;
   }
 
   console.log(
-    `  Unidad de temperatura cambiada a ${unitSymbol(nextUnit)}.`,
+    green(`  Unidad de temperatura cambiada a ${unitSymbol(nextUnit)}.`),
   );
   return nextConfig;
 }
@@ -479,11 +482,11 @@ async function main(): Promise<void> {
       config = loaded.config;
 
       if (loaded.warning) {
-        console.log(`\n  Aviso: ${loaded.warning}`);
+        console.log(yellow(`\n  Aviso: ${loaded.warning}`));
       }
     } catch (error) {
       console.log(
-        `\n  No se pudo iniciar la aplicación: ${describeError(error)}.`,
+        red(`\n  No se pudo iniciar la aplicación: ${describeError(error)}.`),
       );
       process.exitCode = 1;
       return;
@@ -508,7 +511,7 @@ async function main(): Promise<void> {
       const option = answer.trim();
 
       if (option === "9") {
-        console.log("  ¡Hasta luego!");
+        console.log(green("  ¡Hasta luego!"));
         break;
       }
 
@@ -535,7 +538,7 @@ async function main(): Promise<void> {
           break;
         default:
           console.log(
-            "  Opción no válida. Elige una de las opciones del menú.",
+            red("  Opción no válida. Elige una de las opciones del menú."),
           );
           break;
       }
@@ -546,6 +549,6 @@ async function main(): Promise<void> {
 }
 
 main().catch((error: unknown) => {
-  console.error(`\n  Error inesperado: ${describeError(error)}.`);
+  console.error(red(`\n  Error inesperado: ${describeError(error)}.`));
   process.exitCode = 1;
 });
