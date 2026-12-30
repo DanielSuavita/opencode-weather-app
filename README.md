@@ -46,3 +46,14 @@ Esta es la apariencia que deseamos crear
 ════════════════════════════════════════
   Selecciona una opción: 5
 ```
+
+## Pruebas automáticas
+
+Los tests viven en `/tests` y usan el runner nativo de Bun (`bun:test`). No requieren conexión a internet: las llamadas a OpenMeteo se simulan con `fetch` mockeado y el almacenamiento usa archivos temporales.
+
+```bash
+bun test            # ejecuta toda la suite de /tests
+bun run test:watch  # modo vigilancia
+bun run test:coverage
+bun run build       # primero ejecuta los tests; si alguno falla, no compila el binario
+```

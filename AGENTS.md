@@ -7,8 +7,9 @@
 
 ## Commands
 - Run app: `bun run src/index.ts`
+- Test: `bun test` (suite in `/tests`, uses `bun:test`; API calls are mocked via `tests/helpers/fetchMock.ts`, storage uses temp files). Watch: `bun run test:watch`; coverage: `bun run test:coverage`.
 - Typecheck: `bun run typecheck` (runs `bun check`, Bun 1.5's built-in multi-core typechecker using the nearest `tsconfig.json`; not `tsc`). Single file: `bun check src/index.ts`.
-- Build executable: `bun run build` (`dist/weather`). No tests, linter, or formatter are configured yet. Bun's built-in test runner is available via `bun test`.
+- Build executable: `bun run build` (`dist/weather`). Runs `bun run test` first and aborts without compiling if any test fails. No linter or formatter is configured.
 
 ## Toolchain constraints
 - Bun project (`bun.lock`); use Bun, not npm/pnpm/yarn.
